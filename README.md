@@ -1,79 +1,158 @@
-# Multiple Disease Prediction System using Machine Learning
+# Multiple Disease Prediction System
 
-![mdps - github1](https://github.com/shaadclt/Multiple-Disease-Prediction-System/assets/98437584/fdabe788-d49c-4996-8ee4-b1e0e37f09dc)
+A Streamlit web app that estimates the risk of **diabetes**, **heart disease** and
+**Parkinson's disease** from clinical measurements. It uses machine-learning models
+that are evaluated honestly and that explain *why* they reached each result.
 
+![Home page](docs/home.png)
 
-This project provides a streamlit web application for predicting multiple diseases, including diabetes, Parkinson's disease, and heart disease, using machine learning algorithms. The prediction models are deployed using Streamlit, a Python library for building interactive web applications.
-
-## Table of Contents
-
-- [Introduction](#introduction)
-- [Features](#features)
-- [Setup](#setup)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Introduction
-
-The Multiple Disease Prediction project aims to create a user-friendly web application that allows users to input relevant medical information and receive predictions for different diseases. The machine learning models trained on disease-specific datasets enable accurate predictions for diabetes, Parkinson's disease, and heart disease.
+> **Medical disclaimer:** this project is for education and research only. It is not a
+> medical device and cannot diagnose any condition.
 
 ## Features
 
-The Multiple Disease Prediction web application offers the following features:
+- **Three risk checkers** with validated inputs: plain-language labels, units, allowed
+  ranges, dropdowns for categorical answers and help text on every field.
+- **A probability, not just yes/no.** Each result is a 0–100% risk score with a risk
+  level (Low / Moderate / Elevated / High) and the model's real sensitivity and
+  specificity for context.
+- **Explanations.** A chart shows which of your values pushed the risk up or down
+  compared with a typical patient.
+- **Example patients.** One click loads a real low-risk or high-risk case from the
+  dataset. For Parkinson's you can also paste a whole row of 22 voice measurements.
+- **Batch prediction.** Upload a CSV with many patients and download the scored results.
+  Includes a template and a "try it with sample data" mode.
+- **Model performance page.** Shows ROC curve, confusion matrix, feature importance and
+  a comparison of every model that was tried.
+- **Downloadable report** for each prediction (Markdown).
+- **Warnings for out-of-range inputs** that fall outside anything the model was trained on.
 
-- **User Input**: Users can input their medical information, including age, gender, blood pressure, cholesterol levels, and other relevant factors.
-- **Disease Prediction**: The application utilizes machine learning models to predict the likelihood of having diabetes, Parkinson's disease, and heart disease based on the inputted medical data.
-- **Prediction Results**: The predicted disease outcomes are displayed to the user, providing an indication of the probability of each disease.
-- **Visualization**: Visualizations are generated to highlight important features and provide insights into the prediction process.
-- **User-Friendly Interface**: The web application offers an intuitive and user-friendly interface, making it easy for individuals without technical knowledge to use the prediction tool.
+![Prediction result with explanation](docs/prediction.png)
 
-## Setup
+## Model results
 
-To use this project locally, follow these steps:
+All numbers are **out-of-sample**: they come from nested 5-fold cross-validation, so every
+patient is scored by a model that was trained *and tuned* without them.
 
-1. Clone the repository:
+| Condition | Model used | ROC-AUC | Accuracy | Sensitivity | Specificity | Baseline accuracy* | Records |
+|---|---|---|---|---|---|---|---|
+| Diabetes | Random Forest | 0.84 | 77.0% | 65.3% | 83.2% | 65.1% | 768 |
+| Heart disease | Random Forest | 0.91 | 85.1% | 80.4% | 89.0% | 54.3% | 302 |
+| Parkinson's | Logistic Regression | 0.80 | 84.1% | 96.6% | 45.8% | 75.4% | 195 (32 people) |
+
+\*Accuracy you would get by always predicting the most common outcome.
+
+The Parkinson's model is good at catching people with Parkinson's, but it often flags
+healthy people too. Only 8 of the 32 people in that dataset are healthy, so treat that
+model with particular caution.
+
+![Model performance page](docs/performance.png)
+
+## What changed from the original version
+
+The first version of this project had a few problems. Some of them gave wrong answers.
+
+| Problem in the original | Fix |
+|---|---|
+| **Heart disease predictions were reversed.** In the Kaggle `heart.csv`, `target = 1` means *no* disease (it is inverted relative to the UCI source). The data itself confirms it: exercise angina and blocked vessels go with `target = 0`. The app told high-risk patients they were healthy. | The label is flipped before training and a regression test guards against it. Categorical codes (chest pain, ECG, slope, thal) were also decoded and shown as words. |
+| **Parkinson's accuracy was inflated.** Each person has about 6 recordings, and a random split put the same voices in both training and test data. | Every split is made *by person*. |
+| **Impossible zeros in the diabetes data** (BMI 0, glucose 0, insulin 0 for half the rows) were treated as real measurements. | They are treated as missing and filled with the median inside the model. |
+| **The app crashed** on an empty field or a typo, because every input was free text. | Every input is a typed number field or dropdown, and values are validated. |
+| **No scaling and one hard-coded model per disease.** | Each disease gets a scikit-learn pipeline (cleaning, imputation, scaling, one-hot encoding). Logistic regression, random forest and gradient boosting are compared and the best is kept. |
+| **The reported accuracy came from one random split** and could not be reproduced (notebooks read from Colab paths). | One reproducible command retrains everything and records the metrics in `models/metrics.json`. |
+| The background image CSS never showed, requirements listed only 2 packages, and there were no tests. | Removed. There is now a full requirements file, 51 automated tests and a GitHub Actions workflow. |
+
+Measured the same fair way, the new models are about as accurate as the original
+algorithms. Overall accuracy was never the main problem. The improvements are that heart
+predictions now point the right way, the reported numbers can be trusted, and the app
+gives probabilities and explanations instead of a bare yes/no.
+
+## Getting started
+
+Requires Python 3.11+.
 
 ```bash
-git clone https://github.com/shaadclt/Multiple-Disease-Prediction-System.git
-```
-
-2. Install the required dependencies by running:
-
-```bash
+git clone https://github.com/Og13570/Multiple-Disease-Prediction-System.git
+cd Multiple-Disease-Prediction-System
 pip install -r requirements.txt
-```
-
-3. Download the pre-trained machine learning models for diabetes, Parkinson's disease, and heart disease. Make sure to place them in the appropriate directories within the project structure.
-
-4. Update the necessary configurations and file paths in the project files.
-
-## Usage
-
-To run the Multiple Disease Prediction web application, follow these steps:
-
-1. Open a terminal or command prompt and navigate to the project directory.
-
-2. Run the following command to start the Streamlit application:
-
-```bash
 streamlit run multiplediseaseprediction.py
 ```
 
-3. Access the web application by opening the provided URL in your web browser.
+Then open http://localhost:8501.
 
-4. Input the relevant medical information as requested by the application.
+Trained models are included in `models/`. They were saved with scikit-learn 1.9.1. If you
+run a different version, the app retrains them automatically the first time it starts,
+which takes about a minute.
 
-5. Click the "Predict" button to generate predictions for diabetes, Parkinson's disease, and heart disease based on the provided data.
+### Deploy to Streamlit Community Cloud
 
-6. View the prediction results and any accompanying visualizations or insights.
+Push the repository to GitHub, create a new app at <https://share.streamlit.io>, and set
+the main file to `multiplediseaseprediction.py`.
 
-Feel free to customize the web application's appearance, add more disease prediction models, or integrate additional features based on your specific requirements.
+## Retraining the models
 
-## Contributing
+```bash
+python -m mdps.training              # all three diseases (~1.5 minutes)
+python -m mdps.training heart        # just one
+python -m mdps.training --fast       # tiny model grid, for quick checks
+```
 
-Contributions to this project are welcome. If you find any issues or have suggestions for improvement, please open an issue or submit a pull request on the project's GitHub repository.
+This rewrites `models/<disease>.joblib` and `models/metrics.json`. The performance page
+and README numbers come from that file.
 
-## License
+## Running the tests
 
-This project is licensed under the [MIT License](LICENSE). You are free to modify and use the code for both personal and commercial purposes.
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests cover data cleaning (including the heart-label fix and the split by person),
+input validation, predictions and explanations, batch scoring, and headless runs of every
+Streamlit page.
+
+## Project structure
+
+```
+├── multiplediseaseprediction.py   # Streamlit entry point
+├── mdps/
+│   ├── config.py                  # feature definitions, labels, ranges, risk bands
+│   ├── data.py                    # loading + cleaning (zeros, missing codes, heart label)
+│   ├── training.py                # model comparison, nested CV, saving
+│   ├── inference.py               # loading, validation, prediction, explanations, batch
+│   ├── charts.py                  # Plotly figures
+│   └── pages.py                   # the app's pages
+├── data/                          # the three source datasets (CSV)
+├── models/                        # trained pipelines + metrics.json
+├── notebooks/                     # original exploration notebooks (kept for reference)
+├── tests/                         # pytest suite
+└── docs/                          # screenshots
+```
+
+## How the explanations work
+
+For each input, the app swaps your value for a typical value from the training data (the
+median, or the most common answer for dropdowns). Everything else stays the same, and the
+app measures how much the predicted risk changes. A bar of +12 means your value raised the
+risk by 12 percentage points compared with a typical value. This works with every model
+type. Correlated inputs, such as the many jitter and shimmer measures for Parkinson's, can
+each show a small effect even when together they matter a lot.
+
+## Datasets
+
+- **Diabetes:** [Pima Indians Diabetes Database](https://www.kaggle.com/datasets/uciml/pima-indians-diabetes-database). 768 women of Pima heritage aged 21+.
+- **Heart disease:** [UCI Heart Disease, Cleveland](https://archive.ics.uci.edu/dataset/45/heart+disease), using the Kaggle `heart.csv` version.
+- **Parkinson's:** [Oxford Parkinson's Disease Detection Dataset](https://archive.ics.uci.edu/dataset/174/parkinsons) (Little et al., 2007). 195 voice recordings from 32 people.
+
+### Limitations
+
+The datasets are small, old and come from specific populations. Each condition is far
+more common in these datasets than in the general population, so the probabilities are
+higher than they would be for a random person. The Parkinson's features come from
+lab-grade voice analysis software, not a phone microphone.
+
+## Credits
+
+Based on the original
+[Multiple Disease Prediction System](https://github.com/shaadclt/Multiple-Disease-Prediction-System)
+by Mohamed Shaad.

@@ -1,0 +1,14 @@
+[project]
+name = "multiple-disease-prediction-system"
+version = "2.0.0"
+description = "Streamlit app that estimates diabetes, heart disease and Parkinson's risk with explainable ML models."
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = ["ignore::UserWarning:sklearn.*"]
+
+[tool.ruff]
+line-length = 120

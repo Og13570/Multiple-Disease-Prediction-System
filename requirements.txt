@@ -1,2 +1,8 @@
-streamlit-option-menu==0.3.2
-scikit-learn
+# The saved models in models/ were trained with scikit-learn 1.9.1. With a
+# different version the app retrains them automatically on first start (~1 min).
+streamlit>=1.50,<2
+scikit-learn==1.9.1
+pandas>=2.2
+numpy>=1.26
+plotly>=6.0
+joblib>=1.4
